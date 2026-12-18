@@ -184,6 +184,7 @@ describe("input validation", () => {
           sessionId,
           anchorId: blockId,
           placement: "right",
+          idempotencyKey: "split-monitor",
           ratio: 0.3,
         });
         yield* rex.blocks.splitBeside({
@@ -201,6 +202,7 @@ describe("input validation", () => {
             direction: "horizontal",
             side: "after",
             layout: { block: { flavor: "com.superlogical.terminal.shell" } },
+            idempotency_key: "split-monitor",
             ratio: 0.7,
           },
           {

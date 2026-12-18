@@ -173,6 +173,11 @@ const sweep: ReadonlyArray<SweepEntry> = [
     sdk.server.apple.grantFileAccess(input),
   ),
   sweepMethod("server.apple.privacy_status", (sdk) => sdk.server.apple.privacyStatus()),
+  sweepMethod("server.pairing.open", (sdk, input) => sdk.server.pairingOpen(input)),
+  sweepMethod("server.pairing.close", (sdk) => sdk.server.pairingClose()),
+  sweepMethod("server.pairing.confirm", (sdk, input) => sdk.server.pairingConfirm(input)),
+  sweepMethod("server.pairing.reject", (sdk, input) => sdk.server.pairingReject(input)),
+  sweepMethod("server.pairing.remove", (sdk, input) => sdk.server.pairingRemove(input)),
   // sessions
   sweepMethod("session.list", (sdk) => sdk.sessions.list()),
   sweepMethod("session.create", (sdk, input, wire) =>
@@ -214,6 +219,7 @@ const sweep: ReadonlyArray<SweepEntry> = [
   sweepMethod("session.focus_next_window", (sdk, input) => sdk.windows.focusNext(input)),
   sweepMethod("session.focus_previous_window", (sdk, input) => sdk.windows.focusPrevious(input)),
   sweepMethod("session.move_window", (sdk, input) => sdk.windows.move(input)),
+  sweepMethod("session.transfer_window", (sdk, input) => sdk.windows.transfer(input)),
   sweepMethod("session.set_window_label", (sdk, input) => sdk.windows.setLabel(input)),
   // blocks
   sweepMethod("session.new_split", (sdk, input, wire) =>
@@ -258,6 +264,17 @@ const sweep: ReadonlyArray<SweepEntry> = [
   sweepMethod("client.key", (sdk, input) => sdk.clients.key(input)),
   sweepMethod("client.perform", (sdk, input) => sdk.clients.perform(input)),
   sweepMethod("client.reply", (sdk, input) => sdk.clients.reply(input)),
+  sweepMethod("client.undo_close", (sdk) => sdk.clients.undoClose()),
+  sweepMethod("focus_history.reverse", (sdk, input) => sdk.clients.reverseFocusHistory(input), {
+    request: { session_id: target.sessionId, cursor: 3 },
+    result: {
+      reversed: true,
+      session_id: target.sessionId,
+      window_id: "window:01234567-89ab-cdef-0123-456789abcdef",
+      block_id: target.blockId,
+      cursor: 2,
+    },
+  }),
   // targets, hosts, creators
   sweepMethod("target.resolve", (sdk, input) => sdk.targets.resolve(input)),
   sweepMethod("target.complete", (sdk, input) => sdk.targets.complete(input)),
@@ -278,6 +295,12 @@ const sweep: ReadonlyArray<SweepEntry> = [
     (sdk, args) => sdk.terminals.write(target, args),
     rexBlockMethodExamples["com.superlogical.terminal.write"].args,
     rexBlockMethodExamples["com.superlogical.terminal.write"].result,
+  ),
+  sweepBlockMethod(
+    "com.superlogical.terminal.input",
+    (sdk, args) => sdk.terminals.input(target, args),
+    rexBlockMethodExamples["com.superlogical.terminal.input"].args,
+    rexBlockMethodExamples["com.superlogical.terminal.input"].result,
   ),
   sweepBlockMethod(
     "com.superlogical.terminal.format",
@@ -370,6 +393,12 @@ const sweep: ReadonlyArray<SweepEntry> = [
     rexBlockMethodExamples["com.superlogical.terminal.program_status"].result,
   ),
   sweepBlockMethod(
+    "com.superlogical.terminal.program_resume_records",
+    (sdk) => sdk.terminals.programResumeRecords(target),
+    rexBlockMethodExamples["com.superlogical.terminal.program_resume_records"].args,
+    rexBlockMethodExamples["com.superlogical.terminal.program_resume_records"].result,
+  ),
+  sweepBlockMethod(
     "com.superlogical.terminal.ports",
     (sdk) => sdk.terminals.ports(target),
     rexBlockMethodExamples["com.superlogical.terminal.ports"].args,
@@ -426,7 +455,13 @@ const sweep: ReadonlyArray<SweepEntry> = [
   ),
 ];
 
-/** Block methods reached only through `blocks.callMethod`, because no namespace owns them. */
+const genericBlockMethods = [
+  "com.superlogical.audio.status",
+  "com.superlogical.fs.download_begin",
+  "com.superlogical.fs.upload_begin",
+] as const satisfies ReadonlyArray<RexBlockMethod>;
+
+/** Onboarding methods without dedicated sweep fixtures. */
 const reachedThroughCallMethod: ReadonlySet<string> = new Set([
   "com.superlogical.onboarding.set_step",
   "com.superlogical.onboarding.state",
@@ -446,7 +481,7 @@ function initialWindowLayout(wire: Schema.Json, index: number): Schema.Json | un
 
 describe("contract sweep", () => {
   test("names every server method and block method exactly once", () => {
-    const covered = sweep.map((entry) => entry.method);
+    const covered = [...sweep.map((entry) => entry.method), ...genericBlockMethods];
     expect(new Set(covered).size).toBe(covered.length);
     expect(covered.toSorted()).toEqual(
       [...Object.keys(rexWireMethods), ...Object.keys(rexBlockMethods)]
@@ -454,6 +489,32 @@ describe("contract sweep", () => {
         .toSorted(),
     );
   });
+
+  // block.method accepts arbitrary JSON, so also check the specific block method's codecs.
+  for (const method of genericBlockMethods) {
+    test(`${method} through blocks.callMethod`, () =>
+      runRexSdkTest((server) =>
+        Effect.gen(function* () {
+          const { args, result } = rexBlockMethodExamples[method];
+          const codec = rexBlockMethods[method];
+          const shortName = method.slice(method.lastIndexOf(".") + 1);
+          server.handle("session.attach", () => Effect.succeed(attachResult));
+          server.handle("block.method", () => Effect.succeed(result));
+          const sdk = yield* RexSdk;
+          const response = yield* sdk.blocks.callMethod({ ...target, method: shortName, args });
+          const sent = server.requestsFor("block.method");
+          expect(sent).toHaveLength(1);
+          expect(sent[0]?.payload).toEqual({
+            session_id: target.sessionId,
+            block_id: target.blockId,
+            method: shortName,
+            args,
+          });
+          yield* Schema.decodeUnknownEffect(codec.args)(args);
+          yield* Schema.decodeUnknownEffect(codec.result)(response);
+        }),
+      ));
+  }
 
   for (const entry of sweep) {
     test(`${entry.method} sends the documented request and decodes the documented result`, () =>

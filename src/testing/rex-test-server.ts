@@ -337,7 +337,7 @@ export function startRexTestServer(options: RexTestServerOptions = {}) {
               ws.close(options.closeAfterHello.code, options.closeAfterHello.reason);
               return;
             }
-            const apiRevision = options.apiRevision ?? 18;
+            const apiRevision = options.apiRevision ?? 41;
             const presented = decodeHelloToken(hello);
             const resumedFrom =
               options.resumeClients === true && presented !== undefined

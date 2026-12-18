@@ -86,6 +86,8 @@ export interface RexWaitForExitOptions {
 export interface ITerminalService extends IRexFileTransfer {
   /** `com.superlogical.terminal.write`: types text into the terminal as if the user typed it; returns once queued. */
   readonly write: RexBlockMethodOperation<"com.superlogical.terminal.write">;
+  /** `com.superlogical.terminal.input`: sends text, pastes, and key presses in one write. */
+  readonly input: RexBlockMethodOperation<"com.superlogical.terminal.input">;
   /** `com.superlogical.terminal.format`: the screen and scrollback as text, HTML, or escape sequences; may return only the first part. */
   readonly format: RexBlockMethodOperation<"com.superlogical.terminal.format">;
   /** `com.superlogical.terminal.blob_read`: reads part of a result too large for one reply, such as a long format result. */
@@ -116,6 +118,8 @@ export interface ITerminalService extends IRexFileTransfer {
   readonly clipboardRead: RexBlockMethodOperation<"com.superlogical.terminal.clipboard_read">;
   /** `com.superlogical.terminal.program_status`: statuses programs reported with OSC 7501, such as working or blocked. */
   readonly programStatus: RexBlockNoArgsOperation<"com.superlogical.terminal.program_status">;
+  /** `com.superlogical.terminal.program_resume_records`: lists restart commands and environment variables, which may contain secrets. */
+  readonly programResumeRecords: RexBlockNoArgsOperation<"com.superlogical.terminal.program_resume_records">;
   /**
    * `com.superlogical.terminal.ports`: the TCP ports programs in the terminal listen on, and the
    * processes that hold them. A truncated result names a blob to read the rest with `blobRead`.
@@ -440,6 +444,7 @@ export const makeTerminalService = Effect.gen(function* () {
     stream: (target, options) =>
       openRexTerminalStream(config, control, attachments, target, options),
     write: rexBlockMethodOperation(control, attachments, "com.superlogical.terminal.write"),
+    input: rexBlockMethodOperation(control, attachments, "com.superlogical.terminal.input"),
     format: rexBlockMethodOperation(control, attachments, "com.superlogical.terminal.format"),
     blobRead: rexBlockMethodOperation(control, attachments, "com.superlogical.terminal.blob_read"),
     clear: rexBlockNoArgsOperation(control, attachments, "com.superlogical.terminal.clear"),
@@ -461,6 +466,11 @@ export const makeTerminalService = Effect.gen(function* () {
       control,
       attachments,
       "com.superlogical.terminal.clipboard_read",
+    ),
+    programResumeRecords: rexBlockNoArgsOperation(
+      control,
+      attachments,
+      "com.superlogical.terminal.program_resume_records",
     ),
     programStatus: rexBlockNoArgsOperation(
       control,

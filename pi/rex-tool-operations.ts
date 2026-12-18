@@ -388,6 +388,7 @@ export const rexToolOperations: readonly RexToolOperation[] = [
     input: Schema.Struct({
       sessionId: SessionId,
       windowId: Schema.optionalKey(WindowId),
+      idempotencyKey: Schema.optionalKey(Schema.String),
       ratio: Schema.optionalKey(Schema.Number),
       focus: Schema.optionalKey(Schema.Boolean),
     }),
@@ -716,6 +717,13 @@ export const rexToolOperations: readonly RexToolOperation[] = [
     run: (rex, input, options) => rex.windows.move(input, options),
   }),
   method({
+    name: "windows_transfer",
+    method: "session.transfer_window",
+    description:
+      "Move a running window to another session. Reopen block streams in the destination.",
+    run: (rex, input, options) => rex.windows.transfer(input, options),
+  }),
+  method({
     name: "windows_setLabel",
     method: "session.set_window_label",
     description: "Set a window's label; an empty label restores the default.",
@@ -891,6 +899,13 @@ export const rexToolOperations: readonly RexToolOperation[] = [
 
   // terminals
   blockMethod({
+    name: "terminals_input",
+    method: "com.superlogical.terminal.input",
+    description:
+      "Send parts in one write. Use a paste followed by the enter key to submit a multiline prompt.",
+    run: (rex, target, args, options) => rex.terminals.input(target, args, options),
+  }),
+  blockMethod({
     name: "terminals_write",
     method: "com.superlogical.terminal.write",
     description:
@@ -1000,6 +1015,13 @@ export const rexToolOperations: readonly RexToolOperation[] = [
     run: (rex, target, args, options) => rex.terminals.clipboardRead(target, args, options),
   }),
   blockNoArgsMethod({
+    name: "terminals_programResumeRecords",
+    method: "com.superlogical.terminal.program_resume_records",
+    readOnly: true,
+    description: "List program resume records for this terminal.",
+    run: (rex, target, options) => rex.terminals.programResumeRecords(target, options),
+  }),
+  blockNoArgsMethod({
     name: "terminals_programStatus",
     method: "com.superlogical.terminal.program_status",
     readOnly: true,
@@ -1090,6 +1112,19 @@ export const rexToolOperations: readonly RexToolOperation[] = [
   }),
 
   // clients
+  noInputMethod({
+    name: "clients_undoClose",
+    method: "client.undo_close",
+    description:
+      "Reopen the most recent pane, window or session this client closed within the undo period.",
+    run: (rex, options) => rex.clients.undoClose(options),
+  }),
+  method({
+    name: "clients_reverseFocusHistory",
+    method: "focus_history.reverse",
+    description: "Step back through focus history, optionally filtered by session or window.",
+    run: (rex, input, options) => rex.clients.reverseFocusHistory(input, options),
+  }),
   method({
     name: "clients_list",
     method: "client.list",
@@ -1235,6 +1270,11 @@ export const rexToolOperations: readonly RexToolOperation[] = [
  * caller-owned scope, manage the connection itself, or are covered by a tool above.
  */
 export const rexToolExclusions: Readonly<Record<string, string>> = {
+  "server.pairingOpen": "device pairing requires a human to verify the device",
+  "server.pairingClose": "device pairing is managed by the user",
+  "server.pairingConfirm": "the user must compare the codes on both devices",
+  "server.pairingReject": "device pairing is managed by the user",
+  "server.pairingRemove": "device access is managed by the user",
   "sessions.attach": "the SDK attaches automatically for every session-scoped call",
   "sessions.detach": "the SDK manages this connection's attachments",
   "sessions.attachAll": "the SDK manages this connection's attachments; use rex_events_waitFor",

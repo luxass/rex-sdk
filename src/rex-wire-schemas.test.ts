@@ -5,6 +5,7 @@ import { describe, expect, test } from "vite-plus/test";
 import {
   rexBlockMethods,
   rexWireMethods,
+  TerminalShellOptions,
   type RexWireMethod,
 } from "./generated/rex-wire-schemas.ts";
 
@@ -115,6 +116,18 @@ describe("generated wire schema mapping", () => {
       }),
     );
     expect(Exit.isFailure(exit)).toBe(true);
+  });
+
+  test("environment overrides can set or remove variables, but cannot set true", () => {
+    const env = { NAME: "rex", N: 2, REMOVE: false, UNSET: null };
+    expect(Schema.decodeUnknownSync(TerminalShellOptions)({ env }).env).toEqual(env);
+    expect(Schema.is(TerminalShellOptions)({ env: { BAD: true } })).toBe(false);
+  });
+
+  test("terminal format areas reject unrelated JSON values", () => {
+    const accepts = Schema.is(rexBlockMethods["com.superlogical.terminal.format"].args);
+    expect(accepts({ area: { from: { tag: "active", x: 0, y: 1 }, to: "cursor" } })).toBe(true);
+    expect(accepts({ area: { from: false } })).toBe(false);
   });
 
   test("enforces documented numeric bounds on arguments", () => {
