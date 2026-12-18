@@ -147,6 +147,14 @@ function argumentsFor(toolName: string): { readonly [key: string]: unknown } {
 
 /** Server and block methods no tool reaches. */
 const unreachedMethods = new Set([
+  "server.pairing.open",
+  "server.pairing.close",
+  "server.pairing.confirm",
+  "server.pairing.reject",
+  "server.pairing.remove",
+  "com.superlogical.audio.status",
+  "com.superlogical.fs.download_begin",
+  "com.superlogical.fs.upload_begin",
   "session.detach",
   "session.attach_all",
   "session.bootstrap",
@@ -183,6 +191,7 @@ function handleEverything(server: IRexTestServer) {
     const example = exampleFor.get(method)?.response_example;
     server.handle(method, () => Effect.succeed(concrete(example)));
   }
+  server.handle("focus_history.reverse", () => Effect.succeed({ reversed: false }));
   server.handle("block.method", () => Effect.succeed({ generation: 1 }));
   server.handle("session.attach", () =>
     Effect.succeed({

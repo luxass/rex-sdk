@@ -30,6 +30,8 @@ export interface RexSplitBesideInput {
   readonly anchorId?: AnchorId;
   /** The window whose focused block to open beside, when `anchorId` is left out. */
   readonly windowId?: WindowId;
+  /** Reuse this key when retrying the same split to avoid duplicate blocks. */
+  readonly idempotencyKey?: string;
   /** Where the new blocks go relative to the anchor. */
   readonly placement: "right" | "left" | "above" | "below";
   /** The fraction of the space the new blocks get, greater than 0 and less than 1. */
@@ -142,6 +144,7 @@ export const makeBlockService = Effect.gen(function* () {
       return split(
         {
           sessionId: input.sessionId,
+          ...(input.idempotencyKey === undefined ? {} : { idempotencyKey: input.idempotencyKey }),
           ...(input.anchorId === undefined ? {} : { anchorId: input.anchorId }),
           ...(input.windowId === undefined ? {} : { windowId: input.windowId }),
           direction: placement.direction,

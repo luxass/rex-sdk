@@ -13,7 +13,12 @@ import type {
 } from "./generated/rex-wire-schemas.ts";
 import type { RexConfigurationError, RexEventsLost, RexOperationError } from "./rex-errors.ts";
 import { takeRexEvent } from "./rex-events.ts";
-import { rexMethodOperation, type RexMethodOperation } from "./rex-operation.ts";
+import {
+  rexMethodOperation,
+  rexNoInputOperation,
+  type RexMethodOperation,
+  type RexNoInputOperation,
+} from "./rex-operation.ts";
 
 /**
  * A handler's answer that it did not perform a requested action or call.
@@ -70,6 +75,10 @@ export interface IClientService {
   readonly action: RexMethodOperation<"client.action">;
   /** `client.key`: sends a key to a block, giving Lua key bindings the first chance at it. */
   readonly key: RexMethodOperation<"client.key">;
+  /** `client.undo_close`: reopens the last pane, window, or session this client closed if still available. */
+  readonly undoClose: RexNoInputOperation<"client.undo_close">;
+  /** `focus_history.reverse`: steps back through focus changes made by the caller. */
+  readonly reverseFocusHistory: RexMethodOperation<"focus_history.reverse">;
   /** `client.perform`: asks another client, such as Rex.app, to perform one of its actions and waits for its answer. */
   readonly perform: RexMethodOperation<"client.perform">;
   /** `client.reply`: answers a client_call_requested or client_perform_requested event. */
@@ -184,6 +193,8 @@ export const makeClientService = Effect.gen(function* () {
     keymap: rexMethodOperation(control, attachments, "client.keymap"),
     action: rexMethodOperation(control, attachments, "client.action"),
     key: rexMethodOperation(control, attachments, "client.key"),
+    undoClose: rexNoInputOperation(control, attachments, "client.undo_close"),
+    reverseFocusHistory: rexMethodOperation(control, attachments, "focus_history.reverse"),
     perform: rexMethodOperation(control, attachments, "client.perform"),
     reply: rexMethodOperation(control, attachments, "client.reply"),
   });

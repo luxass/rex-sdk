@@ -10,11 +10,39 @@ import type { RexBlockMethod } from "../generated/rex-wire-schemas.ts";
 
 const updatedAt = "2026-10-29T00:00:00Z";
 
-/** Wire arguments and a wire result for each block method a namespace owns. */
+/** Wire arguments and results for block methods in the contract sweep. */
 export const rexBlockMethodExamples = {
+  "com.superlogical.audio.status": {
+    args: {},
+    result: { flavor: "microphone", ready: true, backend: "pipe_source", listening: true },
+  },
+  "com.superlogical.fs.download_begin": {
+    args: { ref: "download:01234567-89ab-cdef-0123-456789abcdef", paths: ["notes.txt"] },
+    result: {
+      ticket: "AAECAwQFBgcICQoLDA0ODw",
+      expires_in_ms: 60_000,
+      roots: 1,
+      entries: 1,
+      size: 5,
+    },
+  },
+  "com.superlogical.fs.upload_begin": {
+    args: {
+      ref: "upload:01234567-89ab-cdef-0123-456789abcdef",
+      path: "notes.txt",
+      roots: 1,
+      entries: 1,
+      size: 5,
+    },
+    result: { ticket: "AAECAwQFBgcICQoLDA0ODw", expires_in_ms: 60_000, path: "/srv/notes.txt" },
+  },
   "com.superlogical.terminal.write": {
     args: { data: "ls\r" },
     result: { bytes_written: 3 },
+  },
+  "com.superlogical.terminal.input": {
+    args: { parts: [{ text: "echo " }, { paste: "hello" }, { key: "enter" }] },
+    result: { bytes_written: 11 },
   },
   "com.superlogical.terminal.format": {
     args: { trim: true },
@@ -102,6 +130,20 @@ export const rexBlockMethodExamples = {
     args: {},
     result: {
       records: [{ id: "agent", state: "working", updated_at: updatedAt }],
+    },
+  },
+  "com.superlogical.terminal.program_resume_records": {
+    args: {},
+    result: {
+      records: [
+        {
+          owner: { pid: 42, name: "node" },
+          program: "node",
+          reported_at: updatedAt,
+          command: ["node", "app.js"],
+          untrusted_reason: "no_rule",
+        },
+      ],
     },
   },
   "com.superlogical.terminal.ports": {

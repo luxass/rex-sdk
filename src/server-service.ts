@@ -34,6 +34,16 @@ export interface IServerService {
   readonly stop: RexMethodOperation<"server.stop">;
   /** `help.all`: every method the server provides, with JSON Schemas, as raw JSON. */
   readonly help: RexNoInputOperation<"help.all">;
+  /** `server.pairing.open`: returns a link for pairing one new device. */
+  readonly pairingOpen: RexMethodOperation<"server.pairing.open">;
+  /** `server.pairing.close`: stops new requests without disconnecting paired devices. */
+  readonly pairingClose: RexNoInputOperation<"server.pairing.close">;
+  /** `server.pairing.confirm`: accepts a request. First verify that both devices show the same code. */
+  readonly pairingConfirm: RexMethodOperation<"server.pairing.confirm">;
+  /** `server.pairing.reject`: declines a pending request. */
+  readonly pairingReject: RexMethodOperation<"server.pairing.reject">;
+  /** `server.pairing.remove`: revokes a paired device's access. */
+  readonly pairingRemove: RexMethodOperation<"server.pairing.remove">;
   /** Built-in Tailscale, which lets devices on a tailnet reach the server. */
   readonly tailscale: {
     /** `server.tailscale.enable`: turns built-in Tailscale on. */
@@ -82,6 +92,11 @@ export const makeServerService = Effect.gen(function* () {
     reloadConfig: rexNoInputOperation(control, attachments, "server.config_reload"),
     stop: rexMethodOperation(control, attachments, "server.stop"),
     help: rexNoInputOperation(control, attachments, "help.all"),
+    pairingOpen: rexMethodOperation(control, attachments, "server.pairing.open"),
+    pairingClose: rexNoInputOperation(control, attachments, "server.pairing.close"),
+    pairingConfirm: rexMethodOperation(control, attachments, "server.pairing.confirm"),
+    pairingReject: rexMethodOperation(control, attachments, "server.pairing.reject"),
+    pairingRemove: rexMethodOperation(control, attachments, "server.pairing.remove"),
     tailscale: {
       enable: rexMethodOperation(control, attachments, "server.tailscale.enable"),
       disable: rexNoInputOperation(control, attachments, "server.tailscale.disable"),

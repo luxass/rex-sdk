@@ -143,7 +143,9 @@ describe.runIf(live)("live Rex server", () => {
           yield* pollUntil(rex.terminals.read(target), (screen) =>
             screen.includes("rex-sdk-ready"),
           );
-          yield* rex.terminals.writeLine(target, "ping-from-sdk");
+          yield* rex.terminals.input(target, {
+            parts: [{ paste: "ping-from-sdk" }, { key: "enter" }],
+          });
           const screen = yield* pollUntil(
             rex.terminals.read(target, { trim: true }),
             (text) => text.split("ping-from-sdk").length >= 3,
@@ -157,6 +159,7 @@ describe.runIf(live)("live Rex server", () => {
           yield* rex.terminals.modes(target);
           yield* rex.terminals.inputMode(target);
           yield* rex.terminals.programStatus(target);
+          yield* rex.terminals.programResumeRecords(target);
           yield* rex.terminals.listDir(target, { path: "/" });
           const ports = yield* rex.terminals.ports(target);
           expect(["ok", "partial", "unsupported"]).toContain(ports.status);
